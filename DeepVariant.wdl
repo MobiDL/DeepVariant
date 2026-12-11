@@ -75,12 +75,28 @@ workflow DeepVariant {
 			refFasta = Fasta.fasta
 	}
 
+	call bcftools.filltags {
+		input:
+			vcf = vcfpolyx.output_vcf,
+			outputPath = "~{outputPath}/",
+			subdir = "5-addDP",
+			expressions = ["INFO/DP:1=int(FORMAT/DP)"]
+	}
+
+	call bcftools.index {
+		input:
+			vcf = filltags.outputvcf,
+			outputPath = "~{outputPath}/",
+			subdir = "5-addDP"
+	}
+
 	call GATK4.variantFiltration {
 		input:
-			threads = 12,
+			threads = 1,
 			outputPath = "~{outputPath}/",
-			subdir = "5-filtering/",
-			vcf = vcfpolyx.output_vcf,
+			subdir = "6-filtering/",
+			vcf = filltags.outputvcf,
+			index = index.index,
 			filters = filters
 	}
 
@@ -88,7 +104,7 @@ workflow DeepVariant {
 		input:
 			threads = 12,
 			name = sample,
-			suffix="",
+			suffix=".dv",
 			outputPath = "~{outputPath}/",
 			refFasta = Fasta.fasta,
 			subdir = "final/",
